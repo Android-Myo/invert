@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Profit Manager (Final)</title>
+    <!-- Standalone Scripts -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap');
+        * { font-family: 'Pyidaungsu', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Custom Icons (SVG) ---
+        const Icons = {
+            Trending: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m22 7-8.5 8.5-5-5L2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+            Wallet: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/><path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h3v-4h-3z"/></svg>,
+            Package: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>,
+            History: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>,
+            Settings: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
+            Lock: () => <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+            Trash: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>,
+            Edit: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>,
+            Plus: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>,
+            X: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        };
+
+        const App = () => {
+            const [isAuthenticated, setIsAuthenticated] = useState(false);
+            const [passwordInput, setPasswordInput] = useState('');
+            const [adminPassword] = useState('1234');
+            const [view, setView] = useState('inventory');
+            
+            const [inventory, setInventory] = useState([]);
+            const [salesHistory, setSalesHistory] = useState([]);
+            const [initialInvestment, setInitialInvestment] = useState(0);
+            
+            const [editingId, setEditingId] = useState(null);
+            const [sellingItem, setSellingItem] = useState(null);
+            const [showInvestmentModal, setShowInvestmentModal] = useState(false);
+            const [showSettings, setShowSettings] = useState(false);
+            
+            const [formData, setFormData] = useState({ itemName: '', capitalPrice: '', sellingPrice: '', quantity: '1' });
+            const [sellData, setSellData] = useState({ price: '', qty: '1' });
+
+            // Persistence
+            useEffect(() => {
+                const i = localStorage.getItem('biz_inv_v5');
+                const s = localStorage.getItem('biz_sales_v5');
+                const c = localStorage.getItem('biz_capital_v5');
+                if (i) setInventory(JSON.parse(i));
+                if (s) setSalesHistory(JSON.parse(s));
+                if (c) setInitialInvestment(parseFloat(c));
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('biz_inv_v5', JSON.stringify(inventory));
+                localStorage.setItem('biz_sales_v5', JSON.stringify(salesHistory));
+                localStorage.setItem('biz_capital_v5', initialInvestment.toString());
+            }, [inventory, salesHistory, initialInvestment]);
+
+            // Handlers
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if (passwordInput === adminPassword) setIsAuthenticated(true);
+                else alert('Password မှားယွင်းနေပါသည်။');
+            };
+
+            const resetData = () => {
+                if(confirm('စာရင်းအားလုံးကို ဖျက်ပစ်မှာ သေချာပါသလား?')) {
+                    setInventory([]);
+                    setSalesHistory([]);
+                    setInitialInvestment(0);
+                    localStorage.clear();
+                    setShowSettings(false);
+                    alert('Default အတိုင်း ပြန်လည်သတ်မှတ်ပြီးပါပြီ။');
+                }
+            };
+
+            const saveItem = (e) => {
+                e.preventDefault();
+                if (editingId) {
+                    setInventory(inventory.map(item => item.id === editingId ? { ...item, name: formData.itemName, capital: parseFloat(formData.capitalPrice), selling: parseFloat(formData.sellingPrice), totalQty: parseInt(formData.quantity), remainingQty: parseInt(formData.quantity) } : item));
+                    setEditingId(null);
+                } else {
+                    const newItem = { id: Date.now(), name: formData.itemName, capital: parseFloat(formData.capitalPrice), selling: parseFloat(formData.sellingPrice), totalQty: parseInt(formData.quantity), remainingQty: parseInt(formData.quantity), date: new Date().toLocaleDateString() };
+                    setInventory([newItem, ...inventory]);
+                }
+                setFormData({ itemName: '', capitalPrice: '', sellingPrice: '', quantity: '1' });
+            };
+
+            const handleSell = (e) => {
+                e.preventDefault();
+                const qty = parseInt(sellData.qty);
+                if (qty > sellingItem.remainingQty) return alert('လက်ကျန်မလုံလောက်ပါ');
+                const newSale = { id: Date.now(), inventoryId: sellingItem.id, name: sellingItem.name, capital: sellingItem.capital, soldPrice: parseFloat(sellData.price), qty, date: new Date().toLocaleDateString() };
+                setInventory(inventory.map(item => item.id === sellingItem.id ? { ...item, remainingQty: item.remainingQty - qty } : item));
+                setSalesHistory([newSale, ...salesHistory]);
+                setSellingItem(null);
+            };
+
+            // Metrics
+            const totalInventoryCost = inventory.reduce((sum, item) => sum + (item.capital * item.totalQty), 0);
+            const totalActualProfit = salesHistory.reduce((sum, sale) => sum + ((sale.soldPrice - sale.capital) * sale.qty), 0);
+            const totalRevenue = salesHistory.reduce((sum, sale) => sum + (sale.soldPrice * sale.qty), 0);
+            const cashOnHand = initialInvestment - totalInventoryCost + totalRevenue;
+
+            if (!isAuthenticated) {
+                return (
+                    <div className="flex items-center justify-center min-h-screen p-6">
+                        <div className="bg-white p-10 rounded-[2.5rem] shadow-2xl w-full max-w-sm text-center border">
+                            <div className="text-blue-600 mb-6 flex justify-center"><Icons.Lock /></div>
+                            <h1 className="text-2xl font-black mb-2 uppercase tracking-tight">Security Access</h1>
+                            <p className="text-slate-400 text-sm mb-8">Password ရိုက်ထည့်ပါ (1234)</p>
+                            <form onSubmit={handleLogin} className="space-y-6">
+                                <input type="password" value={passwordInput} onChange={e => setPasswordInput(e.target.value)} className="w-full p-4 bg-slate-100 rounded-2xl text-center text-2xl tracking-[0.5em] outline-none border-2 border-transparent focus:border-blue-500" autoFocus />
+                                <button className="w-full bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 shadow-xl shadow-blue-100 transition active:scale-95">CONFIRM</button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="max-w-6xl mx-auto p-4 md:p-8 pb-20">
+                    {/* Header */}
+                    <header className="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
+                        <div className="flex items-center gap-4">
+                            <div className="bg-slate-900 text-white p-3 rounded-2xl shadow-xl"><Icons.Trending /></div>
+                            <h1 className="text-3xl font-black tracking-tighter text-slate-800 uppercase">BizManager</h1>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <button onClick={() => { setShowInvestmentModal(true); setPasswordInput(initialInvestment.toString()); }} className="bg-white px-6 py-2 rounded-xl border-2 font-black text-xs uppercase shadow-sm hover:bg-slate-50">Investment</button>
+                            <button onClick={() => setShowSettings(!showSettings)} className="p-2.5 bg-white border-2 rounded-xl text-slate-400 hover:text-blue-600"><Icons.Settings /></button>
+                            <button onClick={() => setIsAuthenticated(false)} className="p-2 text-slate-300 hover:text-red-500 transition-colors">Logout</button>
+                        </div>
+                    </header>
+
+                    {/* Dashboard */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                        <div className="bg-white p-6 rounded-[2rem] border-2 shadow-sm">
+                            <div className="text-slate-400 font-black text-[10px] tracking-widest uppercase mb-1">Total Capital</div>
+                            <div className="text-2xl font-black">{initialInvestment.toLocaleString()} <span className="text-xs font-normal">Ks</span></div>
+                        </div>
+                        <div className="bg-white p-6 rounded-[2rem] border-2 shadow-sm">
+                            <div className="text-slate-400 font-black text-[10px] tracking-widest uppercase mb-1">Stock Value</div>
+                            <div className="text-2xl font-black">{totalInventoryCost.toLocaleString()} <span className="text-xs font-normal">Ks</span></div>
+                        </div>
+                        <div className="bg-white p-6 rounded-[2rem] border-2 shadow-sm">
+                            <div className="text-green-600 font-black text-[10px] tracking-widest uppercase mb-1">Realized Profit</div>
+                            <div className={`text-2xl font-black ${totalActualProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{totalActualProfit.toLocaleString()} <span className="text-xs font-normal">Ks</span></div>
+                        </div>
+                        <div className="bg-slate-900 text-white p-6 rounded-[2rem] shadow-2xl shadow-blue-100">
+                            <div className="text-blue-400 font-black text-[10px] tracking-widest uppercase mb-1">Cash On Hand</div>
+                            <div className="text-2xl font-black">{cashOnHand.toLocaleString()} <span className="text-xs font-normal opacity-50">Ks</span></div>
+                        </div>
+                    </div>
+
+                    {/* Navigation */}
+                    <div className="flex bg-slate-200/50 p-1.5 rounded-2xl w-full sm:w-fit mb-8 gap-1">
+                        <button onClick={() => setView('inventory')} className={`flex items-center gap-2 px-6 py-3 rounded-xl font-black text-xs uppercase transition-all ${view === 'inventory' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'}`}>
+                            <Icons.Package /> Stock လက်ကျန်
+                        </button>
+                        <button onClick={() => setView('sales')} className={`flex items-center gap-2 px-6 py-3 rounded-xl font-black text-xs uppercase transition-all ${view === 'sales' ? 'bg-white text-green-600 shadow-sm' : 'text-slate-500'}`}>
+                            <Icons.History /> အရောင်းမှတ်တမ်း
+                        </button>
+                    </div>
+
+                    {showSettings && (
+                        <div className="mb-8 p-8 bg-red-50 border-2 border-red-100 rounded-[2.5rem] flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div>
+                                <h3 className="text-red-700 font-black uppercase text-xs tracking-widest mb-1">Danger Zone</h3>
+                                <p className="text-xs text-red-500 font-bold">App အချက်အလက်အားလုံး (Stock, Sales, Investment) ကို ဖျက်ပစ်ရန်။</p>
+                            </div>
+                            <button onClick={resetData} className="px-8 py-3 bg-red-600 text-white rounded-xl font-black text-xs uppercase shadow-lg shadow-red-100">Reset Everything</button>
+                        </div>
+                    ) }
+
+                    {view === 'inventory' ? (
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            {/* Inventory Form */}
+                            <div className="lg:col-span-4 h-fit sticky top-4">
+                                <div className="bg-white p-8 rounded-[2.5rem] border-2 shadow-sm">
+                                    <h2 className="text-lg font-black text-slate-800 uppercase mb-8 flex items-center gap-2">
+                                        <div className={editingId ? 'text-amber-500' : 'text-blue-600'}>
+                                            {editingId ? <Icons.Edit /> : <Icons.Plus />}
+                                        </div>
+                                        {editingId ? 'Edit Product' : 'Add Stock'}
+                                    </h2>
+                                    <form onSubmit={saveItem} className="space-y-5">
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-black text-slate-400 ml-1 uppercase">ပစ္စည်းအမည်</label>
+                                            <input type="text" value={formData.itemName} onChange={e => setFormData({...formData, itemName: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-500 outline-none font-bold" placeholder="..." required />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-400 ml-1 uppercase">ဝယ်ဈေး (အရင်း)</label>
+                                                <input type="number" value={formData.capitalPrice} onChange={e => setFormData({...formData, capitalPrice: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-500 outline-none font-bold" placeholder="0" required />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-400 ml-1 uppercase">ရောင်းဈေး</label>
+                                                <input type="number" value={formData.sellingPrice} onChange={e => setFormData({...formData, sellingPrice: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-green-500 outline-none font-bold" placeholder="0" required />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-black text-slate-400 ml-1 uppercase">အရေအတွက်</label>
+                                            <input type="number" value={formData.quantity} onChange={e => setFormData({...formData, quantity: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-500 outline-none font-bold" min="1" required />
+                                        </div>
+                                        <button className={`w-full py-4 rounded-2xl font-black text-white shadow-xl transition active:scale-95 ${editingId ? 'bg-amber-500' : 'bg-blue-600 hover:bg-blue-700'}`}>
+                                            {editingId ? 'သိမ်းဆည်းမည်' : 'စာရင်းသွင်းမည်'}
+                                        </button>
+                                        {editingId && <button type="button" onClick={() => { setEditingId(null); setFormData({itemName:'', capitalPrice:'', sellingPrice:'', quantity:'1'}); }} className="w-full text-[10px] font-black uppercase text-slate-400 hover:text-slate-600">Cancel Edit</button>}
+                                    </form>
+                                </div>
+                            </div>
+                            
+                            {/* Inventory Table */}
+                            <div className="lg:col-span-8 bg-white rounded-[2.5rem] border-2 shadow-sm overflow-hidden h-fit">
+                                <div className="p-6 bg-slate-50/50 border-b flex justify-between items-center">
+                                    <h3 className="font-black text-xs uppercase tracking-widest text-slate-500">Inventory Management</h3>
+                                    <span className="bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-[10px] font-black">{inventory.length} ITEMS</span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left">
+                                        <thead>
+                                            <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b">
+                                                <th className="p-6">Product Details</th>
+                                                <th className="p-6 text-center">In Stock</th>
+                                                <th className="p-6 text-right">Pricing</th>
+                                                <th className="p-6 text-center">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {inventory.length === 0 ? (
+                                                <tr><td colSpan="4" className="p-20 text-center text-slate-300 font-bold italic">ပစ္စည်းစာရင်းမရှိသေးပါ။ အသစ်ထည့်ပါ။</td></tr>
+                                            ) : (
+                                                inventory.map(item => (
+                                                    <tr key={item.id} className="hover:bg-slate-50 transition-colors group">
+                                                        <td className="p-6">
+                                                            <div className="font-black text-slate-800">{item.name}</div>
+                                                            <div className="text-[10px] text-slate-400 font-bold">{item.date}</div>
+                                                        </td>
+                                                        <td className="p-6 text-center">
+                                                            <div className={`inline-block px-3 py-1 rounded-xl text-xs font-black ${item.remainingQty > 0 ? 'bg-blue-50 text-blue-600' : 'bg-red-50 text-red-500'}`}>{item.remainingQty} <span className="opacity-40">/ {item.totalQty}</span></div>
+                                                        </td>
+                                                        <td className="p-6 text-right">
+                                                            <div className="text-[9px] font-bold text-slate-400 uppercase leading-none">ရင်း: {item.capital.toLocaleString()}</div>
+                                                            <div className="font-black text-green-600">ရောင်း: {item.selling.toLocaleString()}</div>
+                                                        </td>
+                                                        <td className="p-6">
+                                                            <div className="flex justify-center gap-1">
+                                                                <button onClick={() => { setSellingItem(item); setSellData({price: item.selling.toString(), qty: '1'}); }} disabled={item.remainingQty === 0} className="px-4 py-2 bg-green-500 text-white rounded-xl text-[10px] font-black hover:bg-green-600 transition shadow-lg shadow-green-100 active:scale-95 disabled:opacity-30 disabled:shadow-none uppercase">Sell</button>
+                                                                <button onClick={() => { setEditingId(item.id); setFormData({itemName: item.name, capitalPrice: item.capital, sellingPrice: item.selling, quantity: item.totalQty}); window.scrollTo({top:0, behavior:'smooth'}); }} className="p-2 text-slate-300 hover:text-amber-500"><Icons.Edit/></button>
+                                                                <button onClick={() => { if(confirm('ဒီပစ္စည်းကို ဖျက်မှာလား?')) setInventory(inventory.filter(i => i.id !== item.id)); }} className="p-2 text-slate-200 hover:text-red-500"><Icons.Trash/></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        /* Sales Table */
+                        <div className="bg-white rounded-[2.5rem] border-2 shadow-sm overflow-hidden animate-in fade-in duration-300">
+                             <div className="p-6 bg-slate-50/50 border-b flex justify-between items-center">
+                                <h3 className="font-black text-xs uppercase tracking-widest text-slate-500">Sales Transactions</h3>
+                                <span className="bg-green-100 text-green-600 px-3 py-1 rounded-full text-[10px] font-black">{salesHistory.length} SALES</span>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left">
+                                    <thead>
+                                        <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b">
+                                            <th className="p-6">Timestamp / Item</th>
+                                            <th className="p-6 text-center">Qty</th>
+                                            <th className="p-6 text-right">Sold At</th>
+                                            <th className="p-6 text-right">Profit</th>
+                                            <th className="p-6 text-center">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {salesHistory.length === 0 ? (
+                                            <tr><td colSpan="5" className="p-24 text-center text-slate-300 font-bold italic underline decoration-slate-100 underline-offset-8 uppercase tracking-widest">No Sales Found</td></tr>
+                                        ) : (
+                                            salesHistory.map(sale => {
+                                                const profit = (sale.soldPrice - sale.capital) * sale.qty;
+                                                return (
+                                                    <tr key={sale.id} className="hover:bg-slate-50/50">
+                                                        <td className="p-6">
+                                                            <div className="text-[10px] font-black text-slate-400 mb-0.5 uppercase">{sale.date}</div>
+                                                            <div className="font-black text-slate-800">{sale.name}</div>
+                                                        </td>
+                                                        <td className="p-6 text-center"><span className="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold text-slate-600">{sale.qty}</span></td>
+                                                        <td className="p-6 text-right font-black text-slate-700">{sale.soldPrice.toLocaleString()}</td>
+                                                        <td className="p-6 text-right">
+                                                            <div className={`font-black text-lg leading-none ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{profit.toLocaleString()} Ks</div>
+                                                            <div className="text-[9px] text-slate-400 font-bold uppercase mt-1 tracking-tighter">Calculated Gain</div>
+                                                        </td>
+                                                        <td className="p-6 text-center">
+                                                            <button onClick={() => { if(confirm('အရောင်းမှတ်တမ်းကို ဖျက်မှာလား? (Stock ပြန်မတက်ပါ)')) setSalesHistory(salesHistory.filter(s => s.id !== sale.id)); }} className="p-2 text-slate-200 hover:text-red-500"><Icons.Trash/></button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Investment Modal */}
+                    {showInvestmentModal && (
+                        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100] flex items-center justify-center p-6">
+                            <div className="bg-white p-10 rounded-[3rem] shadow-2xl w-full max-w-sm border-2">
+                                <h2 className="text-xl font-black mb-6 uppercase tracking-tight flex items-center gap-2"><Icons.Wallet/> Capital Investment</h2>
+                                <form onSubmit={(e) => { e.preventDefault(); setInitialInvestment(parseFloat(passwordInput) || 0); setShowInvestmentModal(false); setPasswordInput(''); }}>
+                                    <div className="relative mb-8">
+                                        <input type="number" value={passwordInput} onChange={e => setPasswordInput(e.target.value)} className="w-full p-8 bg-slate-50 rounded-3xl text-4xl font-black text-center outline-none border-4 border-transparent focus:border-blue-100 text-blue-600" placeholder="0" autoFocus />
+                                        <div className="absolute top-2 left-1/2 -translate-x-1/2 text-[10px] font-black text-slate-300 uppercase tracking-widest">Currency: Ks</div>
+                                    </div>
+                                    <div className="flex gap-4">
+                                        <button type="button" onClick={() => setShowInvestmentModal(false)} className="flex-1 py-4 bg-slate-100 text-slate-500 rounded-2xl font-bold uppercase text-xs">Close</button>
+                                        <button type="submit" className="flex-1 py-4 bg-blue-600 text-white rounded-2xl font-black shadow-lg shadow-blue-200 uppercase text-xs">Save</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Sell Modal */}
+                    {sellingItem && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+                            <div className="bg-white p-8 rounded-[3rem] shadow-2xl w-full max-w-sm border-t-[12px] border-green-500">
+                                <div className="flex justify-between items-start mb-6">
+                                    <div>
+                                        <h2 className="text-xl font-black text-slate-800 uppercase leading-none">Sell Item</h2>
+                                        <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase italic">{sellingItem.name} (Stock: {sellingItem.remainingQty})</p>
+                                    </div>
+                                    <button onClick={() => setSellingItem(null)} className="text-slate-300 hover:text-slate-500"><Icons.X /></button>
+                                </div>
+                                <form onSubmit={handleSell} className="space-y-5">
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-black text-slate-400 ml-2 uppercase">အရောင်းဈေး</label>
+                                        <input type="number" value={sellData.price} onChange={e => setSellData({...sellData, price: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl text-2xl font-black border-2 border-transparent focus:border-green-500 outline-none" required autoFocus />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-black text-slate-400 ml-2 uppercase">အရေအတွက်</label>
+                                        <input type="number" value={sellData.qty} onChange={e => setSellData({...sellData, qty: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl text-2xl font-black border-2 border-transparent focus:border-green-500 outline-none" max={sellingItem.remainingQty} min="1" required />
+                                    </div>
+                                    <button className="w-full py-5 bg-green-600 text-white rounded-2xl font-black shadow-xl shadow-green-100 transition active:scale-95 uppercase text-xs tracking-widest mt-4">Confirm Sale</button>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Footer */}
+                    <footer className="mt-20 p-10 bg-slate-900 rounded-[3.5rem] text-white shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-emerald-500 to-indigo-500"></div>
+                        <div className="flex flex-col md:flex-row items-center gap-8 text-center md:text-left">
+                            <div className="bg-white/10 p-5 rounded-3xl text-blue-400 shadow-inner"><Icons.Trending /></div>
+                            <div className="flex-1">
+                                <h4 className="text-sm font-black uppercase tracking-[0.4em] text-blue-400 mb-2">Business Analysis Insight</h4>
+                                <p className="text-[11px] text-slate-400 leading-relaxed max-w-2xl font-medium opacity-80 italic">
+                                    ရင်းနှီးမြှုပ်နှံမှုမှ ပစ္စည်းဝယ်ယူရန်ကုန်ကျငွေကို နှုတ်ယူထားပြီး ရောင်းရငွေများကို ပြန်ပေါင်းပေးသည့် Cash Balance စနစ်ကို အသုံးပြုထားသည်။ <br/>
+                                    အမှန်တကယ်ရောင်းရသည့်ပမာဏအပေါ်တွင်သာ အမြတ် (Profit) ကို တွက်ချက်ပေးပါသည်။ LocalStorage တွင်သာ သိမ်းဆည်းသောကြောင့် Browser Data ရှင်းရာတွင် သတိပြုပါ။
+                                </p>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
